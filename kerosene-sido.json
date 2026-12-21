@@ -3,23 +3,107 @@
   "product": "실내등유",
   "unit": "원/L",
   "items": [
-    { "sido": "서울", "price": 1390.0, "diff": 0.0, "status": "보합" },
-    { "sido": "부산", "price": 1345.0, "diff": -3.0, "status": "하락" },
-    { "sido": "대구", "price": 1352.0, "diff": 2.0, "status": "상승" },
-    { "sido": "인천", "price": 1370.0, "diff": 0.0, "status": "보합" },
-    { "sido": "광주", "price": 1338.0, "diff": 0.0, "status": "보합" },
-    { "sido": "대전", "price": 1348.0, "diff": 1.0, "status": "상승" },
-    { "sido": "울산", "price": 1340.0, "diff": 0.0, "status": "보합" },
-    { "sido": "세종", "price": 1355.0, "diff": 0.0, "status": "보합" },
-    { "sido": "경기", "price": 1368.0, "diff": 1.5, "status": "상승" },
-    { "sido": "강원", "price": 1375.0, "diff": 0.0, "status": "보합" },
-    { "sido": "충북", "price": 1350.0, "diff": 0.0, "status": "보합" },
-    { "sido": "충남", "price": 1352.0, "diff": 0.0, "status": "보합" },
-    { "sido": "전북", "price": 1335.0, "diff": -1.0, "status": "하락" },
-    { "sido": "전남", "price": 1332.0, "diff": 0.0, "status": "보합" },
-    { "sido": "경북", "price": 1349.0, "diff": 0.0, "status": "보합" },
-    { "sido": "경남", "price": 1343.0, "diff": 0.0, "status": "보합" },
-    { "sido": "제주", "price": 1388.0, "diff": 0.0, "status": "보합" },
-    { "sido": "전남·광주", "price": 1335.0, "diff": 0.0, "status": "보합" }
+    {
+      "name": "전국",
+      "price": 1543.0,
+      "diff": 0.0,
+      "status": "보합"
+    },
+    {
+      "name": "서울",
+      "price": 1687.7,
+      "diff": 0.0,
+      "status": "보합"
+    },
+    {
+      "name": "경기",
+      "price": 1563.3,
+      "diff": 0.0,
+      "status": "보합"
+    },
+    {
+      "name": "강원",
+      "price": 1520.1,
+      "diff": 0.0,
+      "status": "보합"
+    },
+    {
+      "name": "충북",
+      "price": 1527.5,
+      "diff": 0.0,
+      "status": "보합"
+    },
+    {
+      "name": "충남",
+      "price": 1517.1,
+      "diff": 0.0,
+      "status": "보합"
+    },
+    {
+      "name": "전북",
+      "price": 1521.7,
+      "diff": 0.0,
+      "status": "보합"
+    },
+    {
+      "name": "경북",
+      "price": 1529.6,
+      "diff": 0.0,
+      "status": "보합"
+    },
+    {
+      "name": "경남",
+      "price": 1559.7,
+      "diff": 0.0,
+      "status": "보합"
+    },
+    {
+      "name": "부산",
+      "price": 1601.8,
+      "diff": 0.0,
+      "status": "보합"
+    },
+    {
+      "name": "제주",
+      "price": 1514.5,
+      "diff": 0.0,
+      "status": "보합"
+    },
+    {
+      "name": "대구",
+      "price": 1568.0,
+      "diff": 0.0,
+      "status": "보합"
+    },
+    {
+      "name": "인천",
+      "price": 1570.8,
+      "diff": 0.0,
+      "status": "보합"
+    },
+    {
+      "name": "대전",
+      "price": 1565.5,
+      "diff": 0.0,
+      "status": "보합"
+    },
+    {
+      "name": "울산",
+      "price": 1586.6,
+      "diff": 0.0,
+      "status": "보합"
+    },
+    {
+      "name": "세종",
+      "price": 1517.7,
+      "diff": 0.0,
+      "status": "보합"
+    },
+    {
+      "name": "전남광주",
+      "price": 1532.7,
+      "diff": 0.0,
+      "status": "보합"
+    }
   ]
 }
