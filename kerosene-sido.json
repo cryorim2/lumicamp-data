@@ -19,6 +19,7 @@
     { "sido": "전남", "price": 1332.0, "diff": 0.0, "status": "보합" },
     { "sido": "경북", "price": 1349.0, "diff": 0.0, "status": "보합" },
     { "sido": "경남", "price": 1343.0, "diff": 0.0, "status": "보합" },
-    { "sido": "제주", "price": 1388.0, "diff": 0.0, "status": "보합" }
+    { "sido": "제주", "price": 1388.0, "diff": 0.0, "status": "보합" },
+    { "sido": "전남·광주", "price": 1335.0, "diff": 0.0, "status": "보합" }
   ]
 }
