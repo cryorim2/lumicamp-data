@@ -3,6 +3,8 @@
   "product": "실내등유",
   "unit": "원/L",
   "avgPrice": 1542.1,
-  "diff": 0.0,
-  "status": "보합"
+  "prevPrice": 1350.0,
+  "diff": 192.1,
+  "diffRate": 14.23,
+  "status": "상승"
 }
