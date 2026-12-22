@@ -2,12 +2,12 @@ name: Update Kerosene JSON
 
 on:
   schedule:
-    - cron: "2 16 * * *" # KST 01:05 (UTC 16:05)
-    - cron: "2 17 * * *" # KST 02:05 (UTC 17:05)
-    - cron: "2 0 * * *"  # KST 09:05 (UTC 00:05)
-    - cron: "2 3 * * *"  # KST 12:05 (UTC 03:05)
-    - cron: "2 7 * * *"  # KST 16:05 (UTC 07:05)
-    - cron: "2 10 * * *" # KST 19:05 (UTC 10:05)
+    - cron: "2 16 * * *" # KST 01:02 (UTC 16:02)
+    - cron: "2 17 * * *" # KST 02:02 (UTC 17:02)
+    - cron: "2 0 * * *"  # KST 09:02 (UTC 00:02)
+    - cron: "2 3 * * *"  # KST 12:02 (UTC 03:02)
+    - cron: "2 7 * * *"  # KST 16:02 (UTC 07:02)
+    - cron: "2 10 * * *" # KST 19:02 (UTC 10:02)
   workflow_dispatch:
 
 permissions:
@@ -39,5 +39,6 @@ jobs:
             echo "No changes to commit."
           else
             git commit -m "chore: update kerosene json (KST 01/02/09/12/16/19)"
+            git pull --rebase --autostash origin HEAD
             git push
           fi
