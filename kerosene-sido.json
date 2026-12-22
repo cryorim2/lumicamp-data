@@ -5,81 +5,81 @@
   "items": [
     {
       "name": "전국",
-      "price": 1543.0,
-      "diff": 0.0,
-      "status": "보합"
+      "price": 1542.1,
+      "diff": -0.9,
+      "status": "하락"
     },
     {
       "name": "서울",
-      "price": 1687.7,
-      "diff": 0.0,
-      "status": "보합"
+      "price": 1687.0,
+      "diff": -0.7,
+      "status": "하락"
     },
     {
       "name": "경기",
-      "price": 1563.3,
-      "diff": 0.0,
-      "status": "보합"
+      "price": 1562.8,
+      "diff": -0.5,
+      "status": "하락"
     },
     {
       "name": "강원",
-      "price": 1520.1,
-      "diff": 0.0,
-      "status": "보합"
+      "price": 1518.3,
+      "diff": -1.8,
+      "status": "하락"
     },
     {
       "name": "충북",
-      "price": 1527.5,
-      "diff": 0.0,
-      "status": "보합"
+      "price": 1526.5,
+      "diff": -1.0,
+      "status": "하락"
     },
     {
       "name": "충남",
-      "price": 1517.1,
-      "diff": 0.0,
-      "status": "보합"
+      "price": 1516.2,
+      "diff": -0.9,
+      "status": "하락"
     },
     {
       "name": "전북",
-      "price": 1521.7,
-      "diff": 0.0,
-      "status": "보합"
+      "price": 1521.5,
+      "diff": -0.2,
+      "status": "하락"
     },
     {
       "name": "경북",
-      "price": 1529.6,
-      "diff": 0.0,
-      "status": "보합"
+      "price": 1528.9,
+      "diff": -0.7,
+      "status": "하락"
     },
     {
       "name": "경남",
-      "price": 1559.7,
-      "diff": 0.0,
-      "status": "보합"
+      "price": 1558.5,
+      "diff": -1.2,
+      "status": "하락"
     },
     {
       "name": "부산",
-      "price": 1601.8,
-      "diff": 0.0,
-      "status": "보합"
+      "price": 1602.2,
+      "diff": 0.4,
+      "status": "상승"
     },
     {
       "name": "제주",
-      "price": 1514.5,
-      "diff": 0.0,
-      "status": "보합"
+      "price": 1512.7,
+      "diff": -1.8,
+      "status": "하락"
     },
     {
       "name": "대구",
-      "price": 1568.0,
-      "diff": 0.0,
-      "status": "보합"
+      "price": 1565.8,
+      "diff": -2.2,
+      "status": "하락"
     },
     {
       "name": "인천",
-      "price": 1570.8,
-      "diff": 0.0,
-      "status": "보합"
+      "price": 1570.2,
+      "diff": -0.6,
+      "status": "하락"
     },
     {
       "name": "대전",
@@ -89,21 +89,21 @@
     },
     {
       "name": "울산",
-      "price": 1586.6,
-      "diff": 0.0,
-      "status": "보합"
+      "price": 1586.0,
+      "diff": -0.6,
+      "status": "하락"
     },
     {
       "name": "세종",
-      "price": 1517.7,
-      "diff": 0.0,
-      "status": "보합"
+      "price": 1515.8,
+      "diff": -1.9,
+      "status": "하락"
     },
     {
       "name": "전남광주",
-      "price": 1532.7,
-      "diff": 0.0,
-      "status": "보합"
+      "price": 1531.7,
+      "diff": -1.0,
+      "status": "하락"
     }
   ]
 }
