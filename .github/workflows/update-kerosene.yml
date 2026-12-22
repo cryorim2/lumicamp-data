@@ -2,9 +2,12 @@ name: Update Kerosene JSON
 
 on:
   schedule:
-    - cron: "2 17 * * *" # KST 02:00 (UTC 16:00)
-    - cron: "2 0 * * *"  # KST 09:00 (UTC 03:00)
-    - cron: "2 3 * * *"  # KST 12:00 (UTC 07:00)
+    - cron: "2 16 * * *" # KST 01:05 (UTC 16:05)
+    - cron: "2 17 * * *" # KST 02:05 (UTC 17:05)
+    - cron: "2 0 * * *"  # KST 09:05 (UTC 00:05)
+    - cron: "2 3 * * *"  # KST 12:05 (UTC 03:05)
+    - cron: "2 7 * * *"  # KST 16:05 (UTC 07:05)
+    - cron: "2 10 * * *" # KST 19:05 (UTC 10:05)
   workflow_dispatch:
 
 permissions:
@@ -35,6 +38,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
-            git commit -m "chore: update kerosene json (KST 01:00/12:00)"
+            git commit -m "chore: update kerosene json (KST 01/02/09/12/16/19)"
             git push
           fi
