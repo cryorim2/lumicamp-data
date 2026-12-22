@@ -68,6 +68,7 @@ def main() -> None:
     api_key = os.environ.get("OPINET_API_KEY", "").strip()
     now_kst = datetime.now(KST)
     today_str = now_kst.strftime("%Y-%m-%d")
+    updated_at = now_kst.strftime("%Y-%m-%d %H:%M:%S")
 
     avg_path = ROOT / "kerosene-avg.json"
     sido_path = ROOT / "kerosene-sido.json"
@@ -79,6 +80,7 @@ def main() -> None:
         trend_path,
         {
             "baseDate": today_str,
+            "updatedAt": updated_at,
             "product": "실내등유",
             "unit": "원/L",
             "series": [],
@@ -100,7 +102,6 @@ def main() -> None:
         if parsed_avg is not None:
             new_avg = round(parsed_avg, 1)
 
-            # trend에서 today_str보다 이전의 가장 최근 가격을 우선 기준가로 사용
             series = list(trend.get("series", []))
             existing_map = {
                 str(item["date"]): float(item["price"])
@@ -127,6 +128,7 @@ def main() -> None:
 
             avg_data = {
                 "baseDate": today_str,
+                "updatedAt": updated_at,
                 "product": "실내등유",
                 "unit": "원/L",
                 "avgPrice": new_avg,
@@ -141,6 +143,7 @@ def main() -> None:
             sorted_dates = sorted(existing_map.keys())[-7:]
             trend_data = {
                 "baseDate": today_str,
+                "updatedAt": updated_at,
                 "product": "실내등유",
                 "unit": "원/L",
                 "series": [{"date": d, "price": existing_map[d]} for d in sorted_dates],
@@ -233,6 +236,7 @@ def main() -> None:
 
             sido_data = {
                 "baseDate": today_str,
+                "updatedAt": updated_at,
                 "product": "실내등유",
                 "unit": "원/L",
                 "items": items,
