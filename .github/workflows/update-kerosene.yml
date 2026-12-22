@@ -4,6 +4,7 @@ on:
   schedule:
     - cron: "0 16 * * *" # KST 01:00 (UTC 16:00)
     - cron: "0 3 * * *"  # KST 12:00 (UTC 03:00)
+    - cron: "0 7 * * *"  # KST 14:00 (UTC 07:00)
   workflow_dispatch:
 
 permissions:
