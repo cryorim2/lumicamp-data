@@ -13,26 +13,33 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: update-kerosene-data
+  cancel-in-progress: false
+
 jobs:
   update-kerosene:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      # 기존에 kerosene-avg.json / kerosene-sido.json 을 생성하는 스텝이 있다면
-      # 아래에 그대로 유지하세요. (없다면 로컬 파일 대신 원격 raw JSON을 읽습니다.)
+      # 기존에 kerosene-avg.json / kerosene-sido.json 을 생성·갱신하는 스텝이 있다면
+      # 이 위치에 유지하세요. 없으면 아래 스텝이 원격 KEROSENE_AVG_URL을 읽습니다.
       - name: Accumulate kerosene trend by KST slot
         env:
           KEROSENE_AVG_URL: "https://raw.githubusercontent.com/cryorim2/lumicamp-data/main/kerosene-avg.json"
         run: |
           python3 - <<'EOF'
           import json
+          import math
           import os
           from datetime import datetime, timedelta, timezone
           from pathlib import Path
@@ -43,20 +50,39 @@ jobs:
 
           avg_path = Path("kerosene-avg.json")
           trend_path = Path("kerosene-trend.json")
-          avg_url = os.environ.get("KEROSENE_AVG_URL", "")
+          avg_url = os.environ.get("KEROSENE_AVG_URL", "").strip()
 
           now_kst = datetime.now(KST)
           active_hours = [h for h in UPDATE_HOURS if h <= now_kst.hour]
           slot_hour = active_hours[-1] if active_hours else UPDATE_HOURS[-1]
 
-          if avg_path.exists():
-              avg_data = json.loads(avg_path.read_text(encoding="utf-8"))
-          else:
-              with urlopen(avg_url, timeout=15) as resp:
-                  avg_data = json.loads(resp.read().decode("utf-8"))
+          def parse_price(raw):
+              if raw is None or isinstance(raw, bool):
+                  raise ValueError("avgPrice가 비어 있거나 잘못된 형식입니다.")
+              val = float(raw)
+              if not math.isfinite(val) or val <= 0:
+                  raise ValueError(f"유효하지 않은 avgPrice 값입니다: {val}")
+              return val
 
-          base_date = avg_data.get("baseDate") or now_kst.strftime("%Y-%m-%d")
-          price = float(avg_data["avgPrice"])
+          avg_data = None
+          if avg_path.exists():
+              try:
+                  loaded_avg = json.loads(avg_path.read_text(encoding="utf-8"))
+                  if isinstance(loaded_avg, dict):
+                      avg_data = loaded_avg
+              except Exception:
+                  avg_data = None
+
+          if avg_data is None:
+              if not avg_url:
+                  raise RuntimeError("kerosene-avg.json과 KEROSENE_AVG_URL이 모두 없습니다.")
+              with urlopen(avg_url, timeout=20) as resp:
+                  avg_data = json.loads(resp.read().decode("utf-8"))
+              if not isinstance(avg_data, dict):
+                  raise ValueError("원격 kerosene-avg.json 형식이 올바르지 않습니다.")
+
+          base_date = str(avg_data.get("baseDate") or now_kst.strftime("%Y-%m-%d"))
+          price = parse_price(avg_data.get("avgPrice"))
           updated_at = now_kst.strftime("%Y-%m-%d %H:%M:%S")
 
           existing = {}
@@ -77,12 +103,16 @@ jobs:
               if item.get("date") != base_date:
                   continue
               h = item.get("slotHour")
-              if isinstance(h, int) and "price" in item:
+              if isinstance(h, int) and not isinstance(h, bool) and "price" in item:
+                  try:
+                      item_price = parse_price(item.get("price"))
+                  except Exception:
+                      continue
                   deduped[h] = {
                       "date": base_date,
                       "slotHour": h,
-                      "time": item.get("time") or f"{h:02d}:00",
-                      "price": float(item["price"]),
+                      "time": str(item.get("time") or f"{h:02d}:00"),
+                      "price": item_price,
                   }
 
           deduped[slot_hour] = {
@@ -95,8 +125,8 @@ jobs:
           payload = {
               "baseDate": base_date,
               "updatedAt": updated_at,
-              "product": avg_data.get("product") or "실내등유",
-              "unit": avg_data.get("unit") or "원/L",
+              "product": str(avg_data.get("product") or "실내등유"),
+              "unit": str(avg_data.get("unit") or "원/L"),
               "series": [deduped[h] for h in sorted(deduped.keys())],
           }
 
@@ -108,12 +138,26 @@ jobs:
 
       - name: Commit and push updated JSON files
         run: |
+          set -e
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
           git add kerosene-trend.json
           if [ -f kerosene-avg.json ]; then git add kerosene-avg.json; fi
           if [ -f kerosene-sido.json ]; then git add kerosene-sido.json; fi
-          if ! git diff --staged --quiet; then
-            git commit -m "chore: update kerosene slots"
-            git push
+
+          if git diff --staged --quiet; then
+            echo "No changes to commit."
+            exit 0
           fi
+
+          git commit -m "chore: update kerosene slots"
+
+          for i in 1 2 3; do
+            if git push origin HEAD; then
+              exit 0
+            fi
+            echo "Push rejected, rebasing (attempt $i)..."
+            git pull --rebase --autostash origin HEAD
+          done
+          git push origin HEAD
