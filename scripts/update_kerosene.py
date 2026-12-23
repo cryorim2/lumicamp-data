@@ -1,6 +1,7 @@
 import json
+import math
 import os
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.request import urlopen
 
@@ -23,9 +24,19 @@ def load_existing_trend(path: Path) -> dict:
     if not path.exists():
         return {}
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+        return loaded if isinstance(loaded, dict) else {}
     except Exception:
         return {}
+
+
+def parse_positive_price(raw: object, field_name: str = "avgPrice") -> float:
+    if raw is None or isinstance(raw, bool):
+        raise ValueError(f"{field_name} 값이 비어 있거나 올바르지 않습니다.")
+    price = float(raw)
+    if not math.isfinite(price) or price <= 0:
+        raise ValueError(f"유효하지 않은 {field_name} 값입니다: {price}")
+    return price
 
 
 def main() -> None:
@@ -33,11 +44,15 @@ def main() -> None:
     with urlopen(AVG_JSON_URL, timeout=15) as resp:
         avg_data = json.loads(resp.read().decode("utf-8"))
 
-    base_date = avg_data.get("baseDate") or now_kst.strftime("%Y-%m-%d")
-    price = float(avg_data["avgPrice"])
+    if not isinstance(avg_data, dict):
+        raise ValueError("kerosene-avg.json 형식이 올바르지 않습니다.")
+
+    now_str = now_kst.strftime("%Y-%m-%d %H:%M:%S")
+    base_date = str(avg_data.get("baseDate") or now_kst.strftime("%Y-%m-%d"))
+    price = parse_positive_price(avg_data.get("avgPrice"))
     slot_hour = resolve_slot_hour(now_kst)
     slot_time = f"{slot_hour:02d}:00"
-    updated_at = avg_data.get("updatedAt") or now_kst.strftime("%Y-%m-%d %H:%M:%S")
+    updated_at = now_str
 
     existing = load_existing_trend(TREND_PATH)
     old_series = existing.get("series") if isinstance(existing.get("series"), list) else []
@@ -52,12 +67,16 @@ def main() -> None:
     deduped = {}
     for item in same_day_series:
         h = item.get("slotHour")
-        if isinstance(h, int):
+        if isinstance(h, int) and not isinstance(h, bool):
+            try:
+                item_price = parse_positive_price(item.get("price"), "price")
+            except Exception:
+                continue
             deduped[h] = {
                 "date": base_date,
                 "slotHour": h,
-                "time": item.get("time") or f"{h:02d}:00",
-                "price": float(item["price"]),
+                "time": str(item.get("time") or f"{h:02d}:00"),
+                "price": item_price,
             }
 
     deduped[slot_hour] = {
@@ -72,8 +91,8 @@ def main() -> None:
     payload = {
         "baseDate": base_date,
         "updatedAt": updated_at,
-        "product": avg_data.get("product") or "실내등유",
-        "unit": avg_data.get("unit") or "원/L",
+        "product": str(avg_data.get("product") or "실내등유"),
+        "unit": str(avg_data.get("unit") or "원/L"),
         "series": series,
     }
 
