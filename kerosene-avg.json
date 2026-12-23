@@ -1,11 +1,11 @@
 {
   "baseDate": "2026-12-23",
-  "updatedAt": "2026-12-23 10:46:25",
+  "updatedAt": "2026-12-23 13:32:44",
   "product": "실내등유",
   "unit": "원/L",
-  "avgPrice": 1541.2,
+  "avgPrice": 1540.4,
   "prevPrice": 1542.0,
-  "diff": -0.8,
-  "diffRate": -0.05,
+  "diff": -1.6,
+  "diffRate": -0.1,
   "status": "하락"
 }

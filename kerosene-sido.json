@@ -1,103 +1,103 @@
 {
   "baseDate": "2026-12-23",
-  "updatedAt": "2026-12-23 10:46:25",
+  "updatedAt": "2026-12-23 13:32:44",
   "product": "실내등유",
   "unit": "원/L",
   "items": [
     {
       "name": "전국",
-      "price": 1541.2,
+      "price": 1540.4,
       "prevPrice": 1542.0,
-      "diff": -0.8,
-      "diffRate": -0.05,
-      "status": "하락"
-    },
-    {
-      "name": "서울",
-      "price": 1686.4,
-      "prevPrice": 1688.1,
-      "diff": -1.7,
+      "diff": -1.6,
       "diffRate": -0.1,
       "status": "하락"
     },
     {
-      "name": "경기",
-      "price": 1562.1,
-      "prevPrice": 1562.7,
-      "diff": -0.6,
-      "diffRate": -0.04,
-      "status": "하락"
-    },
-    {
-      "name": "강원",
-      "price": 1517.4,
-      "prevPrice": 1518.4,
-      "diff": -1.0,
-      "diffRate": -0.07,
-      "status": "하락"
-    },
-    {
-      "name": "충북",
-      "price": 1524.6,
-      "prevPrice": 1526.3,
-      "diff": -1.7,
+      "name": "서울",
+      "price": 1686.2,
+      "prevPrice": 1688.1,
+      "diff": -1.9,
       "diffRate": -0.11,
       "status": "하락"
     },
     {
+      "name": "경기",
+      "price": 1561.7,
+      "prevPrice": 1562.7,
+      "diff": -1.0,
+      "diffRate": -0.06,
+      "status": "하락"
+    },
+    {
+      "name": "강원",
+      "price": 1516.0,
+      "prevPrice": 1518.4,
+      "diff": -2.4,
+      "diffRate": -0.16,
+      "status": "하락"
+    },
+    {
+      "name": "충북",
+      "price": 1523.8,
+      "prevPrice": 1526.3,
+      "diff": -2.5,
+      "diffRate": -0.16,
+      "status": "하락"
+    },
+    {
       "name": "충남",
-      "price": 1515.3,
+      "price": 1514.0,
       "prevPrice": 1516.1,
+      "diff": -2.1,
+      "diffRate": -0.14,
+      "status": "하락"
+    },
+    {
+      "name": "전북",
+      "price": 1517.6,
+      "prevPrice": 1520.3,
+      "diff": -2.7,
+      "diffRate": -0.18,
+      "status": "하락"
+    },
+    {
+      "name": "경북",
+      "price": 1527.6,
+      "prevPrice": 1529.2,
+      "diff": -1.6,
+      "diffRate": -0.1,
+      "status": "하락"
+    },
+    {
+      "name": "경남",
+      "price": 1557.0,
+      "prevPrice": 1558.6,
+      "diff": -1.6,
+      "diffRate": -0.1,
+      "status": "하락"
+    },
+    {
+      "name": "부산",
+      "price": 1600.5,
+      "prevPrice": 1601.3,
       "diff": -0.8,
       "diffRate": -0.05,
       "status": "하락"
     },
     {
-      "name": "전북",
-      "price": 1519.0,
-      "prevPrice": 1520.3,
-      "diff": -1.3,
-      "diffRate": -0.09,
-      "status": "하락"
-    },
-    {
-      "name": "경북",
-      "price": 1528.0,
-      "prevPrice": 1529.2,
-      "diff": -1.2,
-      "diffRate": -0.08,
-      "status": "하락"
-    },
-    {
-      "name": "경남",
-      "price": 1558.0,
-      "prevPrice": 1558.6,
-      "diff": -0.6,
-      "diffRate": -0.04,
-      "status": "하락"
-    },
-    {
-      "name": "부산",
-      "price": 1601.0,
-      "prevPrice": 1601.3,
-      "diff": -0.3,
-      "diffRate": -0.02,
-      "status": "하락"
-    },
-    {
       "name": "제주",
-      "price": 1511.6,
+      "price": 1511.8,
       "prevPrice": 1512.0,
-      "diff": -0.4,
-      "diffRate": -0.03,
+      "diff": -0.2,
+      "diffRate": -0.01,
       "status": "하락"
     },
     {
       "name": "대구",
-      "price": 1564.9,
+      "price": 1565.3,
       "prevPrice": 1564.2,
-      "diff": 0.7,
-      "diffRate": 0.04,
+      "diff": 1.1,
+      "diffRate": 0.07,
       "status": "상승"
     },
     {
@@ -110,35 +110,35 @@
     },
     {
       "name": "대전",
-      "price": 1565.5,
+      "price": 1564.6,
       "prevPrice": 1565.5,
-      "diff": 0.0,
-      "diffRate": 0.0,
-      "status": "보합"
+      "diff": -0.9,
+      "diffRate": -0.06,
+      "status": "하락"
     },
     {
       "name": "울산",
-      "price": 1584.1,
+      "price": 1583.5,
       "prevPrice": 1586.0,
-      "diff": -1.9,
-      "diffRate": -0.12,
+      "diff": -2.5,
+      "diffRate": -0.16,
       "status": "하락"
     },
     {
       "name": "세종",
-      "price": 1515.8,
+      "price": 1511.1,
       "prevPrice": 1515.8,
-      "diff": 0.0,
-      "diffRate": 0.0,
-      "status": "보합"
+      "diff": -4.7,
+      "diffRate": -0.31,
+      "status": "하락"
     },
     {
       "name": "전남광주",
-      "price": 1532.1,
+      "price": 1531.2,
       "prevPrice": 1532.0,
-      "diff": 0.1,
-      "diffRate": 0.01,
-      "status": "상승"
+      "diff": -0.8,
+      "diffRate": -0.05,
+      "status": "하락"
     }
   ]
 }
