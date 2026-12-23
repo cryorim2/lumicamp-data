@@ -1,4 +1,4 @@
-name: Update Kerosene Trend
+name: Update Kerosene Data
 
 on:
   schedule:
@@ -14,21 +14,106 @@ permissions:
   contents: write
 
 jobs:
-  update-trend:
+  update-kerosene:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Accumulate kerosene trend
-        run: python3 scripts/update_kerosene_trend.py
-      - name: Commit if changed
+
+      # 기존에 kerosene-avg.json / kerosene-sido.json 을 생성하는 스텝이 있다면
+      # 아래에 그대로 유지하세요. (없다면 로컬 파일 대신 원격 raw JSON을 읽습니다.)
+      - name: Accumulate kerosene trend by KST slot
+        env:
+          KEROSENE_AVG_URL: "https://raw.githubusercontent.com/cryorim2/lumicamp-data/main/kerosene-avg.json"
+        run: |
+          python3 - <<'EOF'
+          import json
+          import os
+          from datetime import datetime, timedelta, timezone
+          from pathlib import Path
+          from urllib.request import urlopen
+
+          KST = timezone(timedelta(hours=9))
+          UPDATE_HOURS = [1, 2, 9, 12, 16, 19]
+
+          avg_path = Path("kerosene-avg.json")
+          trend_path = Path("kerosene-trend.json")
+          avg_url = os.environ.get("KEROSENE_AVG_URL", "")
+
+          now_kst = datetime.now(KST)
+          active_hours = [h for h in UPDATE_HOURS if h <= now_kst.hour]
+          slot_hour = active_hours[-1] if active_hours else UPDATE_HOURS[-1]
+
+          if avg_path.exists():
+              avg_data = json.loads(avg_path.read_text(encoding="utf-8"))
+          else:
+              with urlopen(avg_url, timeout=15) as resp:
+                  avg_data = json.loads(resp.read().decode("utf-8"))
+
+          base_date = avg_data.get("baseDate") or now_kst.strftime("%Y-%m-%d")
+          price = float(avg_data["avgPrice"])
+          updated_at = avg_data.get("updatedAt") or now_kst.strftime("%Y-%m-%d %H:%M:%S")
+
+          existing = {}
+          if trend_path.exists():
+              try:
+                  loaded = json.loads(trend_path.read_text(encoding="utf-8"))
+                  if isinstance(loaded, dict):
+                      existing = loaded
+              except Exception:
+                  existing = {}
+
+          old_series = existing.get("series") if isinstance(existing.get("series"), list) else []
+
+          deduped = {}
+          for item in old_series:
+              if not isinstance(item, dict):
+                  continue
+              if item.get("date") != base_date:
+                  continue
+              h = item.get("slotHour")
+              if isinstance(h, int) and "price" in item:
+                  deduped[h] = {
+                      "date": base_date,
+                      "slotHour": h,
+                      "time": item.get("time") or f"{h:02d}:00",
+                      "price": float(item["price"]),
+                  }
+
+          deduped[slot_hour] = {
+              "date": base_date,
+              "slotHour": slot_hour,
+              "time": f"{slot_hour:02d}:00",
+              "price": price,
+          }
+
+          payload = {
+              "baseDate": base_date,
+              "updatedAt": updated_at,
+              "product": avg_data.get("product") or "실내등유",
+              "unit": avg_data.get("unit") or "원/L",
+              "series": [deduped[h] for h in sorted(deduped.keys())],
+          }
+
+          trend_path.write_text(
+              json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8",
+          )
+          EOF
+
+      - name: Commit and push updated JSON files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add kerosene-trend.json
+          if [ -f kerosene-avg.json ]; then git add kerosene-avg.json; fi
+          if [ -f kerosene-sido.json ]; then git add kerosene-sido.json; fi
           if ! git diff --staged --quiet; then
-            git commit -m "chore: update kerosene trend slot"
+            git commit -m "chore: update kerosene slots"
             git push
           fi
