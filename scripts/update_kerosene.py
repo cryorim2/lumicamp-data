@@ -20,14 +20,8 @@ def resolve_slot_hour(now_kst: datetime) -> int:
     return active[-1] if active else UPDATE_HOURS[-1]
 
 
-def load_existing_trend(path: Path) -> dict:
-    if not path.exists():
-        return {}
-    try:
-        loaded = json.loads(path.read_text(encoding="utf-8"))
-        return loaded if isinstance(loaded, dict) else {}
-    except Exception:
-        return {}
+def is_valid_slot_hour(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 23
 
 
 def parse_positive_price(raw: object, field_name: str = "avgPrice") -> float:
@@ -39,58 +33,78 @@ def parse_positive_price(raw: object, field_name: str = "avgPrice") -> float:
     return price
 
 
+def load_existing_trend(path: Path) -> dict:
+    if not path.exists():
+        return {}
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+        return loaded if isinstance(loaded, dict) else {}
+    except Exception:
+        return {}
+
+
+def fetch_avg_data(url: str) -> dict:
+    with urlopen(url, timeout=15) as resp:
+        raw_text = resp.read().decode("utf-8")
+    data = json.loads(raw_text)
+    if not isinstance(data, dict):
+        raise ValueError("kerosene-avg.json 최상위 형식이 객체(dict)가 아닙니다.")
+    return data
+
+
 def main() -> None:
     now_kst = datetime.now(KST)
-    with urlopen(AVG_JSON_URL, timeout=15) as resp:
-        avg_data = json.loads(resp.read().decode("utf-8"))
-
-    if not isinstance(avg_data, dict):
-        raise ValueError("kerosene-avg.json 형식이 올바르지 않습니다.")
-
     now_str = now_kst.strftime("%Y-%m-%d %H:%M:%S")
-    base_date = str(avg_data.get("baseDate") or now_kst.strftime("%Y-%m-%d"))
-    price = parse_positive_price(avg_data.get("avgPrice"))
+    today_str = now_kst.strftime("%Y-%m-%d")
+
+    avg_data = fetch_avg_data(AVG_JSON_URL)
+
+    raw_base_date = avg_data.get("baseDate")
+    base_date = str(raw_base_date).strip() if raw_base_date else today_str
+    price = parse_positive_price(avg_data.get("avgPrice"), "avgPrice")
+
     slot_hour = resolve_slot_hour(now_kst)
     slot_time = f"{slot_hour:02d}:00"
-    updated_at = now_str
 
     existing = load_existing_trend(TREND_PATH)
-    old_series = existing.get("series") if isinstance(existing.get("series"), list) else []
+    old_series = existing.get("series")
+    old_items = old_series if isinstance(old_series, list) else []
 
-    # 같은 날짜의 기존 슬롯만 유지 (날짜가 바뀌면 새 하루의 슬롯부터 누적)
-    same_day_series = [
-        item for item in old_series
-        if isinstance(item, dict) and item.get("date") == base_date
-    ]
-
-    # 동일 slotHour가 있으면 교체, 없으면 추가
-    deduped = {}
-    for item in same_day_series:
+    deduped: dict[int, dict] = {}
+    for item in old_items:
+        if not isinstance(item, dict):
+            continue
+        if item.get("date") != base_date:
+            continue
         h = item.get("slotHour")
-        if isinstance(h, int) and not isinstance(h, bool):
-            try:
-                item_price = parse_positive_price(item.get("price"), "price")
-            except Exception:
-                continue
-            deduped[h] = {
-                "date": base_date,
-                "slotHour": h,
-                "time": str(item.get("time") or f"{h:02d}:00"),
-                "price": item_price,
-            }
+        if not is_valid_slot_hour(h):
+            continue
+        try:
+            item_price = parse_positive_price(item.get("price"), "price")
+        except Exception:
+            continue
+        deduped[h] = {
+            "date": base_date,
+            "slotHour": h,
+            "time": str(item.get("time") or f"{h:02d}:00"),
+            "price": item_price,
+            "collectedAt": str(item.get("collectedAt") or existing.get("updatedAt") or ""),
+        }
 
     deduped[slot_hour] = {
         "date": base_date,
         "slotHour": slot_hour,
         "time": slot_time,
         "price": price,
+        "collectedAt": now_str,
     }
 
     series = [deduped[h] for h in sorted(deduped.keys())]
 
     payload = {
         "baseDate": base_date,
-        "updatedAt": updated_at,
+        "updatedAt": now_str,
+        "sourceUpdatedAt": str(avg_data.get("updatedAt") or ""),
         "product": str(avg_data.get("product") or "실내등유"),
         "unit": str(avg_data.get("unit") or "원/L"),
         "series": series,
