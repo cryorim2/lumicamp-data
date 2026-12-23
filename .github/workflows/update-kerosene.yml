@@ -57,7 +57,7 @@ jobs:
 
           base_date = avg_data.get("baseDate") or now_kst.strftime("%Y-%m-%d")
           price = float(avg_data["avgPrice"])
-          updated_at = avg_data.get("updatedAt") or now_kst.strftime("%Y-%m-%d %H:%M:%S")
+          updated_at = now_kst.strftime("%Y-%m-%d %H:%M:%S")
 
           existing = {}
           if trend_path.exists():
