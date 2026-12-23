@@ -69,6 +69,7 @@ def main() -> None:
     existing = load_existing_trend(TREND_PATH)
     old_series = existing.get("series")
     old_items = old_series if isinstance(old_series, list) else []
+    prev_updated_at = str(existing.get("updatedAt") or "")
 
     deduped: dict[int, dict] = {}
     for item in old_items:
@@ -88,22 +89,54 @@ def main() -> None:
             "slotHour": h,
             "time": str(item.get("time") or f"{h:02d}:00"),
             "price": item_price,
-            "collectedAt": str(item.get("collectedAt") or existing.get("updatedAt") or ""),
+            "collectedAt": str(item.get("collectedAt") or prev_updated_at),
         }
+
+    previous_slot = deduped.get(slot_hour)
+    slot_changed = (
+        previous_slot is None
+        or previous_slot.get("price") != price
+        or previous_slot.get("time") != slot_time
+    )
 
     deduped[slot_hour] = {
         "date": base_date,
         "slotHour": slot_hour,
         "time": slot_time,
         "price": price,
-        "collectedAt": now_str,
+        "collectedAt": now_str if slot_changed else str(previous_slot.get("collectedAt") or prev_updated_at),
     }
 
     series = [deduped[h] for h in sorted(deduped.keys())]
 
+    prev_comparable_series = [
+        {
+            "date": item.get("date"),
+            "slotHour": item.get("slotHour"),
+            "time": item.get("time"),
+            "price": item.get("price"),
+        }
+        for item in old_items
+        if isinstance(item, dict) and item.get("date") == base_date and is_valid_slot_hour(item.get("slotHour"))
+    ]
+    new_comparable_series = [
+        {
+            "date": item["date"],
+            "slotHour": item["slotHour"],
+            "time": item["time"],
+            "price": item["price"],
+        }
+        for item in series
+    ]
+
+    has_data_change = (
+        existing.get("baseDate") != base_date
+        or prev_comparable_series != new_comparable_series
+    )
+
     payload = {
         "baseDate": base_date,
-        "updatedAt": now_str,
+        "updatedAt": now_str if has_data_change else (prev_updated_at or now_str),
         "sourceUpdatedAt": str(avg_data.get("updatedAt") or ""),
         "product": str(avg_data.get("product") or "실내등유"),
         "unit": str(avg_data.get("unit") or "원/L"),
