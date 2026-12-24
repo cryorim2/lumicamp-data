@@ -3,7 +3,7 @@ import math
 import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 KST = timezone(timedelta(hours=9))
 UPDATE_HOURS = [1, 2, 9, 12, 16, 19]
@@ -44,12 +44,45 @@ def load_existing_trend(path: Path) -> dict:
 
 
 def fetch_avg_data(url: str) -> dict:
-    with urlopen(url, timeout=15) as resp:
+    req = Request(
+        url,
+        headers={
+            "Cache-Control": "no-cache, no-store, max-age=0",
+            "Pragma": "no-cache",
+        },
+    )
+    with urlopen(req, timeout=15) as resp:
         raw_text = resp.read().decode("utf-8")
     data = json.loads(raw_text)
     if not isinstance(data, dict):
         raise ValueError("kerosene-avg.json 최상위 형식이 객체(dict)가 아닙니다.")
     return data
+
+
+def normalize_comparable_series(items: list, target_date: str) -> list[dict]:
+    normalized: list[dict] = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        if item.get("date") != target_date:
+            continue
+        h = item.get("slotHour")
+        if not is_valid_slot_hour(h):
+            continue
+        try:
+            price = parse_positive_price(item.get("price"), "price")
+        except Exception:
+            continue
+        normalized.append(
+            {
+                "date": target_date,
+                "slotHour": h,
+                "time": str(item.get("time") or f"{h:02d}:00"),
+                "price": price,
+            }
+        )
+    normalized.sort(key=lambda row: row["slotHour"])
+    return normalized
 
 
 def main() -> None:
@@ -84,12 +117,13 @@ def main() -> None:
             item_price = parse_positive_price(item.get("price"), "price")
         except Exception:
             continue
+        existing_collected = str(item.get("collectedAt") or "").strip()
         deduped[h] = {
             "date": base_date,
             "slotHour": h,
             "time": str(item.get("time") or f"{h:02d}:00"),
             "price": item_price,
-            "collectedAt": str(item.get("collectedAt") or prev_updated_at),
+            "collectedAt": existing_collected or None,
         }
 
     previous_slot = deduped.get(slot_hour)
@@ -99,35 +133,24 @@ def main() -> None:
         or previous_slot.get("time") != slot_time
     )
 
+    prev_slot_collected = (
+        str(previous_slot.get("collectedAt") or "").strip()
+        if isinstance(previous_slot, dict)
+        else ""
+    )
+
     deduped[slot_hour] = {
         "date": base_date,
         "slotHour": slot_hour,
         "time": slot_time,
         "price": price,
-        "collectedAt": now_str if slot_changed else str(previous_slot.get("collectedAt") or prev_updated_at),
+        "collectedAt": now_str if slot_changed else (prev_slot_collected or None),
     }
 
     series = [deduped[h] for h in sorted(deduped.keys())]
 
-    prev_comparable_series = [
-        {
-            "date": item.get("date"),
-            "slotHour": item.get("slotHour"),
-            "time": item.get("time"),
-            "price": item.get("price"),
-        }
-        for item in old_items
-        if isinstance(item, dict) and item.get("date") == base_date and is_valid_slot_hour(item.get("slotHour"))
-    ]
-    new_comparable_series = [
-        {
-            "date": item["date"],
-            "slotHour": item["slotHour"],
-            "time": item["time"],
-            "price": item["price"],
-        }
-        for item in series
-    ]
+    prev_comparable_series = normalize_comparable_series(old_items, base_date)
+    new_comparable_series = normalize_comparable_series(series, base_date)
 
     has_data_change = (
         existing.get("baseDate") != base_date
@@ -142,6 +165,11 @@ def main() -> None:
         "unit": str(avg_data.get("unit") or "원/L"),
         "series": series,
     }
+
+    print(
+        f"[kerosene-trend] now={now_str} baseDate={base_date} "
+        f"slot={slot_hour:02d}:00 price={price} changed={has_data_change}"
+    )
 
     TREND_PATH.write_text(
         json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
