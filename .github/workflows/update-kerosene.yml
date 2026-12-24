@@ -31,8 +31,8 @@ jobs:
         with:
           python-version: "3.12"
 
-      # 기존에 kerosene-avg.json / kerosene-sido.json 을 생성·갱신하는 스텝이 있다면
-      # 이 위치에 유지하세요. 없으면 아래 스텝이 원격 KEROSENE_AVG_URL을 읽습니다.
+      # TODO: 오피넷/릴레이에서 최신 kerosene-avg.json(및 kerosene-sido.json)을 받아오는 스텝을 여기에 두세요.
+
       - name: Accumulate kerosene trend by KST slot
         env:
           KEROSENE_AVG_URL: "https://raw.githubusercontent.com/cryorim2/lumicamp-data/main/kerosene-avg.json"
@@ -43,7 +43,7 @@ jobs:
           import os
           from datetime import datetime, timedelta, timezone
           from pathlib import Path
-          from urllib.request import urlopen
+          from urllib.request import Request, urlopen
 
           KST = timezone(timedelta(hours=9))
           UPDATE_HOURS = [1, 2, 9, 12, 16, 19]
@@ -53,8 +53,15 @@ jobs:
           avg_url = os.environ.get("KEROSENE_AVG_URL", "").strip()
 
           now_kst = datetime.now(KST)
-          active_hours = [h for h in UPDATE_HOURS if h <= now_kst.hour]
-          slot_hour = active_hours[-1] if active_hours else UPDATE_HOURS[-1]
+          today_str = now_kst.strftime("%Y-%m-%d")
+
+          # 가장 가까운 예정 슬롯(±30분 허용), 없으면 직전 경과 슬롯
+          nearest_slot = min(UPDATE_HOURS, key=lambda h: abs((h * 60) - (now_kst.hour * 60 + now_kst.minute)))
+          if abs((nearest_slot * 60) - (now_kst.hour * 60 + now_kst.minute)) <= 30:
+              slot_hour = nearest_slot
+          else:
+              active_hours = [h for h in UPDATE_HOURS if h <= now_kst.hour]
+              slot_hour = active_hours[-1] if active_hours else UPDATE_HOURS[-1]
 
           def parse_price(raw):
               if raw is None or isinstance(raw, bool):
@@ -64,8 +71,22 @@ jobs:
                   raise ValueError(f"유효하지 않은 avgPrice 값입니다: {val}")
               return val
 
+          def fetch_remote_avg(url: str):
+              req = Request(url, headers={"Cache-Control": "no-cache"})
+              with urlopen(req, timeout=20) as resp:
+                  data = json.loads(resp.read().decode("utf-8"))
+              if not isinstance(data, dict):
+                  raise ValueError("원격 kerosene-avg.json 형식이 올바르지 않습니다.")
+              return data
+
           avg_data = None
-          if avg_path.exists():
+          if avg_url:
+              try:
+                  avg_data = fetch_remote_avg(avg_url)
+              except Exception as exc:
+                  print(f"[WARN] 원격 kerosene-avg.json 조회 실패: {exc}")
+
+          if avg_data is None and avg_path.exists():
               try:
                   loaded_avg = json.loads(avg_path.read_text(encoding="utf-8"))
                   if isinstance(loaded_avg, dict):
@@ -74,16 +95,15 @@ jobs:
                   avg_data = None
 
           if avg_data is None:
-              if not avg_url:
-                  raise RuntimeError("kerosene-avg.json과 KEROSENE_AVG_URL이 모두 없습니다.")
-              with urlopen(avg_url, timeout=20) as resp:
-                  avg_data = json.loads(resp.read().decode("utf-8"))
-              if not isinstance(avg_data, dict):
-                  raise ValueError("원격 kerosene-avg.json 형식이 올바르지 않습니다.")
+              raise RuntimeError("유효한 kerosene-avg.json 데이터를 확보하지 못했습니다.")
 
-          base_date = str(avg_data.get("baseDate") or now_kst.strftime("%Y-%m-%d"))
+          raw_base_date = str(avg_data.get("baseDate") or "").strip()
+          base_date = raw_base_date if raw_base_date else today_str
           price = parse_price(avg_data.get("avgPrice"))
           updated_at = now_kst.strftime("%Y-%m-%d %H:%M:%S")
+          collected_at = now_kst.isoformat(timespec="seconds")
+
+          print(f"[INFO] now_kst={updated_at}, slot_hour={slot_hour}, base_date={base_date}, price={price}")
 
           existing = {}
           if trend_path.exists():
@@ -112,6 +132,7 @@ jobs:
                       "date": base_date,
                       "slotHour": h,
                       "time": str(item.get("time") or f"{h:02d}:00"),
+                      "collectedAt": item.get("collectedAt"),
                       "price": item_price,
                   }
 
@@ -119,6 +140,7 @@ jobs:
               "date": base_date,
               "slotHour": slot_hour,
               "time": f"{slot_hour:02d}:00",
+              "collectedAt": collected_at,
               "price": price,
           }
 
