@@ -3,178 +3,164 @@ import math
 import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 KST = timezone(timedelta(hours=9))
 UPDATE_HOURS = [1, 2, 9, 12, 16, 19]
-
-AVG_JSON_URL = os.environ.get(
-    "KEROSENE_AVG_URL",
-    "https://raw.githubusercontent.com/cryorim2/lumicamp-data/main/kerosene-avg.json",
-)
+API_ENDPOINT = "https://www.opinet.co.kr/api/avgAllPrice.do"
 TREND_PATH = Path("kerosene-trend.json")
+AVG_PATH = Path("kerosene-avg.json")
 
 
-def resolve_slot_hour(now_kst: datetime) -> int:
-    active = [h for h in UPDATE_HOURS if h <= now_kst.hour]
-    return active[-1] if active else UPDATE_HOURS[-1]
-
-
-def is_valid_slot_hour(value: object) -> bool:
-    return isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 23
-
-
-def parse_positive_price(raw: object, field_name: str = "avgPrice") -> float:
-    if raw is None or isinstance(raw, bool):
-        raise ValueError(f"{field_name} 값이 비어 있거나 올바르지 않습니다.")
-    price = float(raw)
+def parse_price(value, field="PRICE"):
+    if value is None or isinstance(value, bool):
+        raise ValueError(f"{field} 값이 비어 있습니다.")
+    price = float(str(value).replace(",", ""))
     if not math.isfinite(price) or price <= 0:
-        raise ValueError(f"유효하지 않은 {field_name} 값입니다: {price}")
+        raise ValueError(f"잘못된 {field}: {value}")
     return price
 
 
-def load_existing_trend(path: Path) -> dict:
+def normalize_date(value):
+    raw = str(value or "").strip()
+    if len(raw) == 8 and raw.isdigit():
+        return f"{raw[:4]}-{raw[4:6]}-{raw[6:]}"
+    if len(raw) == 10 and raw[4] == "-":
+        return raw
+    raise ValueError(f"오피넷 기준일 형식이 올바르지 않습니다: {raw}")
+
+
+def fetch_latest_kerosene(api_key):
+    query = urlencode({"code": api_key, "out": "json"})
+    url = f"{API_ENDPOINT}?{query}"
+    request = Request(
+        url,
+        headers={"Accept": "application/json", "Cache-Control": "no-cache, no-store"},
+    )
+    with urlopen(request, timeout=25) as response:
+        if response.status != 200:
+            raise RuntimeError(f"오피넷 HTTP 오류: {response.status}")
+        root = json.loads(response.read().decode("utf-8-sig"))
+
+    result = root.get("RESULT") if isinstance(root, dict) else None
+    if isinstance(result, str):
+        raise RuntimeError(f"오피넷 응답 오류: {result}")
+    if not isinstance(result, dict):
+        raise RuntimeError("오피넷 응답에 RESULT 객체가 없습니다.")
+
+    code = str(result.get("CODE", "000"))
+    if code not in ("000", "00"):
+        raise RuntimeError(str(result.get("MESSAGE") or f"오피넷 오류 코드 {code}"))
+
+    rows = result.get("OIL", [])
+    if isinstance(rows, dict):
+        rows = [rows]
+    if not isinstance(rows, list):
+        raise RuntimeError("오피넷 OIL 데이터 형식이 올바르지 않습니다.")
+
+    row = next((item for item in rows if isinstance(item, dict) and str(item.get("PRODCD")) == "C004"), None)
+    if row is None:
+        raise RuntimeError("오피넷 응답에서 실내등유(C004)를 찾지 못했습니다.")
+
+    price = parse_price(row.get("PRICE"))
+    diff_raw = row.get("DIFF")
+    diff = float(diff_raw) if diff_raw not in (None, "") else None
+    if diff is not None and not math.isfinite(diff):
+        diff = None
+
+    base_date = normalize_date(row.get("TRADE_DT") or row.get("DATE"))
+    previous_price = price - diff if diff is not None else None
+    diff_rate = (diff / previous_price * 100.0) if diff is not None and previous_price and previous_price > 0 else None
+    now = datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S")
+
+    return {
+        "baseDate": base_date,
+        "updatedAt": now,
+        "product": "실내등유",
+        "unit": "원/L",
+        "avgPrice": price,
+        "prevPrice": previous_price,
+        "diff": diff,
+        "diffRate": diff_rate,
+        "status": "상승" if diff is not None and diff > 0 else ("하락" if diff is not None and diff < 0 else "보합"),
+    }
+
+
+def load_json(path):
     if not path.exists():
         return {}
     try:
-        loaded = json.loads(path.read_text(encoding="utf-8"))
-        return loaded if isinstance(loaded, dict) else {}
+        value = json.loads(path.read_text(encoding="utf-8"))
+        return value if isinstance(value, dict) else {}
     except Exception:
         return {}
 
 
-def fetch_avg_data(url: str) -> dict:
-    req = Request(
-        url,
-        headers={
-            "Cache-Control": "no-cache, no-store, max-age=0",
-            "Pragma": "no-cache",
-        },
-    )
-    with urlopen(req, timeout=15) as resp:
-        raw_text = resp.read().decode("utf-8")
-    data = json.loads(raw_text)
-    if not isinstance(data, dict):
-        raise ValueError("kerosene-avg.json 최상위 형식이 객체(dict)가 아닙니다.")
-    return data
+def resolve_slot_hour(now):
+    minute_of_day = now.hour * 60 + now.minute
+    nearest = min(UPDATE_HOURS, key=lambda h: abs(h * 60 - minute_of_day))
+    if abs(nearest * 60 - minute_of_day) <= 30:
+        return nearest
+    passed = [h for h in UPDATE_HOURS if h <= now.hour]
+    return passed[-1] if passed else UPDATE_HOURS[-1]
 
 
-def normalize_comparable_series(items: list, target_date: str) -> list[dict]:
-    normalized: list[dict] = []
-    for item in items:
-        if not isinstance(item, dict):
-            continue
-        if item.get("date") != target_date:
-            continue
-        h = item.get("slotHour")
-        if not is_valid_slot_hour(h):
-            continue
-        try:
-            price = parse_positive_price(item.get("price"), "price")
-        except Exception:
-            continue
-        normalized.append(
-            {
-                "date": target_date,
-                "slotHour": h,
-                "time": str(item.get("time") or f"{h:02d}:00"),
-                "price": price,
-            }
-        )
-    normalized.sort(key=lambda row: row["slotHour"])
-    return normalized
+def main():
+    api_key = os.environ.get("OPINET_API_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError("GitHub Secret OPINET_API_KEY가 등록되지 않았습니다.")
 
+    now = datetime.now(KST)
+    avg_data = fetch_latest_kerosene(api_key)
+    AVG_PATH.write_text(json.dumps(avg_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-def main() -> None:
-    now_kst = datetime.now(KST)
-    now_str = now_kst.strftime("%Y-%m-%d %H:%M:%S")
-    today_str = now_kst.strftime("%Y-%m-%d")
-
-    avg_data = fetch_avg_data(AVG_JSON_URL)
-
-    raw_base_date = avg_data.get("baseDate")
-    base_date = str(raw_base_date).strip() if raw_base_date else today_str
-    price = parse_positive_price(avg_data.get("avgPrice"), "avgPrice")
-
-    slot_hour = resolve_slot_hour(now_kst)
+    base_date = avg_data["baseDate"]
+    price = avg_data["avgPrice"]
+    slot_hour = resolve_slot_hour(now)
     slot_time = f"{slot_hour:02d}:00"
 
-    existing = load_existing_trend(TREND_PATH)
-    old_series = existing.get("series")
-    old_items = old_series if isinstance(old_series, list) else []
-    prev_updated_at = str(existing.get("updatedAt") or "")
+    existing = load_json(TREND_PATH)
+    old_series = existing.get("series") if isinstance(existing.get("series"), list) else []
+    deduped = {}
 
-    deduped: dict[int, dict] = {}
-    for item in old_items:
-        if not isinstance(item, dict):
+    for item in old_series:
+        if not isinstance(item, dict) or item.get("date") != base_date:
             continue
-        if item.get("date") != base_date:
-            continue
-        h = item.get("slotHour")
-        if not is_valid_slot_hour(h):
+        hour = item.get("slotHour")
+        if not isinstance(hour, int) or isinstance(hour, bool) or hour not in UPDATE_HOURS:
             continue
         try:
-            item_price = parse_positive_price(item.get("price"), "price")
+            old_price = parse_price(item.get("price"), "series.price")
         except Exception:
             continue
-        existing_collected = str(item.get("collectedAt") or "").strip()
-        deduped[h] = {
+        deduped[hour] = {
             "date": base_date,
-            "slotHour": h,
-            "time": str(item.get("time") or f"{h:02d}:00"),
-            "price": item_price,
-            "collectedAt": existing_collected or None,
+            "slotHour": hour,
+            "time": str(item.get("time") or f"{hour:02d}:00"),
+            "collectedAt": item.get("collectedAt"),
+            "price": old_price,
         }
 
-    previous_slot = deduped.get(slot_hour)
-    slot_changed = (
-        previous_slot is None
-        or previous_slot.get("price") != price
-        or previous_slot.get("time") != slot_time
-    )
-
-    prev_slot_collected = (
-        str(previous_slot.get("collectedAt") or "").strip()
-        if isinstance(previous_slot, dict)
-        else ""
-    )
-
+    previous = deduped.get(slot_hour)
+    changed = previous is None or previous["price"] != price
     deduped[slot_hour] = {
         "date": base_date,
         "slotHour": slot_hour,
         "time": slot_time,
+        "collectedAt": now.isoformat(timespec="seconds") if changed else previous.get("collectedAt"),
         "price": price,
-        "collectedAt": now_str if slot_changed else (prev_slot_collected or None),
     }
-
-    series = [deduped[h] for h in sorted(deduped.keys())]
-
-    prev_comparable_series = normalize_comparable_series(old_items, base_date)
-    new_comparable_series = normalize_comparable_series(series, base_date)
-
-    has_data_change = (
-        existing.get("baseDate") != base_date
-        or prev_comparable_series != new_comparable_series
-    )
 
     payload = {
         "baseDate": base_date,
-        "updatedAt": now_str if has_data_change else (prev_updated_at or now_str),
-        "sourceUpdatedAt": str(avg_data.get("updatedAt") or ""),
-        "product": str(avg_data.get("product") or "실내등유"),
-        "unit": str(avg_data.get("unit") or "원/L"),
-        "series": series,
+        "updatedAt": now.strftime("%Y-%m-%d %H:%M:%S"),
+        "product": "실내등유",
+        "unit": "원/L",
+        "series": [deduped[h] for h in sorted(deduped)],
     }
-
-    print(
-        f"[kerosene-trend] now={now_str} baseDate={base_date} "
-        f"slot={slot_hour:02d}:00 price={price} changed={has_data_change}"
-    )
-
-    TREND_PATH.write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
+    TREND_PATH.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"[kerosene] refreshed baseDate={base_date}, slot={slot_time}, price={price}")
 
 
 if __name__ == "__main__":
