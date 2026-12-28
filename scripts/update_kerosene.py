@@ -87,7 +87,7 @@ def fetch_latest_kerosene(api_key):
     }
 
 
-def fetch_sido_prices(api_key, base_date, existing_data):
+def fetch_sido_prices(api_key, base_date, existing_data, national_diff=None):
     query = urlencode({"code": api_key, "out": "json", "prodcd": "C004"})
     url = f"https://www.opinet.co.kr/api/avgSidoPrice.do?{query}"
     request = Request(
@@ -143,6 +143,11 @@ def fetch_sido_prices(api_key, base_date, existing_data):
         if diff is not None and not math.isfinite(diff):
             diff = None
 
+        # avgSidoPrice의 전국(00) DIFF는 PRICE와 동일하게 내려오는 경우가 있어
+        # 전국 평균 API(avgAllPrice)의 전일 대비 DIFF를 사용한다.
+        if area_code == "00":
+            diff = national_diff
+
         items.append({
             "areaCode": area_code,
             "areaName": name,
@@ -194,7 +199,7 @@ def main():
 
     base_date = avg_data["baseDate"]
     previous_sido_data = load_json(Path("kerosene-sido.json"))
-    sido_data = fetch_sido_prices(api_key, base_date, previous_sido_data)
+    sido_data = fetch_sido_prices(api_key, base_date, previous_sido_data, avg_data.get("diff"))
     Path("kerosene-sido.json").write_text(
         json.dumps(sido_data, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
