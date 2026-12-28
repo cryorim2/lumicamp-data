@@ -1,6 +1,6 @@
 {
   "baseDate": "2026-12-29",
-  "updatedAt": "2026-12-29 03:14:20",
+  "updatedAt": "2026-12-29 03:15:41",
   "product": "실내등유",
   "unit": "원/L",
   "items": [
@@ -8,7 +8,7 @@
       "areaCode": "00",
       "areaName": "전국",
       "price": 1536.14,
-      "diff": 1536.14,
+      "diff": -0.41,
       "history7d": []
     },
     {
