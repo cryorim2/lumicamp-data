@@ -87,6 +87,83 @@ def fetch_latest_kerosene(api_key):
     }
 
 
+def fetch_sido_prices(api_key, base_date, existing_data):
+    query = urlencode({"code": api_key, "out": "json", "prodcd": "C004"})
+    url = f"https://www.opinet.co.kr/api/avgSidoPrice.do?{query}"
+    request = Request(
+        url,
+        headers={"Accept": "application/json", "Cache-Control": "no-cache, no-store"},
+    )
+    with urlopen(request, timeout=25) as response:
+        if response.status != 200:
+            raise RuntimeError(f"오피넷 시도별 API HTTP 오류: {response.status}")
+        root = json.loads(response.read().decode("utf-8-sig"))
+
+    result = root.get("RESULT") if isinstance(root, dict) else None
+    if isinstance(result, str):
+        raise RuntimeError(f"오피넷 시도별 응답 오류: {result}")
+    if not isinstance(result, dict):
+        raise RuntimeError("오피넷 시도별 응답에 RESULT 객체가 없습니다.")
+
+    code = str(result.get("CODE", "000"))
+    if code not in ("000", "00"):
+        raise RuntimeError(str(result.get("MESSAGE") or f"오피넷 시도별 오류 코드 {code}"))
+
+    rows = result.get("OIL", [])
+    if isinstance(rows, dict):
+        rows = [rows]
+    if not isinstance(rows, list):
+        raise RuntimeError("오피넷 시도별 OIL 데이터 형식이 올바르지 않습니다.")
+
+    old_items = existing_data.get("items", []) if isinstance(existing_data, dict) else []
+    old_history = {}
+    if isinstance(old_items, list):
+        for item in old_items:
+            if not isinstance(item, dict):
+                continue
+            name = str(item.get("areaName") or item.get("sido") or item.get("name") or "").strip()
+            history = item.get("history7d", [])
+            if name and isinstance(history, list):
+                old_history[name] = history
+
+    items = []
+    for row in rows:
+        if not isinstance(row, dict) or str(row.get("PRODCD")) != "C004":
+            continue
+        name = str(row.get("SIDONM") or "").strip()
+        area_code = str(row.get("SIDOCD") or "").strip()
+        if not name or not area_code:
+            continue
+        price = parse_price(row.get("PRICE"), "시도별 PRICE")
+        diff_raw = row.get("DIFF")
+        try:
+            diff = float(str(diff_raw).replace(",", "")) if diff_raw not in (None, "") else None
+        except (TypeError, ValueError):
+            diff = None
+        if diff is not None and not math.isfinite(diff):
+            diff = None
+
+        items.append({
+            "areaCode": area_code,
+            "areaName": name,
+            "price": price,
+            "diff": diff,
+            "history7d": old_history.get(name, []),
+        })
+
+    if not items:
+        raise RuntimeError("오피넷 응답에서 시도별 실내등유(C004) 가격을 찾지 못했습니다.")
+
+    now = datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S")
+    return {
+        "baseDate": base_date,
+        "updatedAt": now,
+        "product": "실내등유",
+        "unit": "원/L",
+        "items": items,
+    }
+
+
 def load_json(path):
     if not path.exists():
         return {}
@@ -116,6 +193,12 @@ def main():
     AVG_PATH.write_text(json.dumps(avg_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     base_date = avg_data["baseDate"]
+    previous_sido_data = load_json(Path("kerosene-sido.json"))
+    sido_data = fetch_sido_prices(api_key, base_date, previous_sido_data)
+    Path("kerosene-sido.json").write_text(
+        json.dumps(sido_data, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
     price = avg_data["avgPrice"]
     slot_hour = resolve_slot_hour(now)
     slot_time = f"{slot_hour:02d}:00"
