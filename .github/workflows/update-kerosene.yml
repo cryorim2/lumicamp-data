@@ -23,163 +23,26 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      # TODO: 오피넷/릴레이에서 최신 kerosene-avg.json(및 kerosene-sido.json)을 받아오는 스텝을 여기에 두세요.
-
-      - name: Accumulate kerosene trend by KST slot
+      - name: Fetch latest national kerosene price and accumulate time slots
         env:
-          KEROSENE_AVG_URL: "https://raw.githubusercontent.com/cryorim2/lumicamp-data/main/kerosene-avg.json"
-        run: |
-          python3 - <<'EOF'
-          import json
-          import math
-          import os
-          from datetime import datetime, timedelta, timezone
-          from pathlib import Path
-          from urllib.request import Request, urlopen
-
-          KST = timezone(timedelta(hours=9))
-          UPDATE_HOURS = [1, 2, 9, 12, 16, 19]
-
-          avg_path = Path("kerosene-avg.json")
-          trend_path = Path("kerosene-trend.json")
-          avg_url = os.environ.get("KEROSENE_AVG_URL", "").strip()
-
-          now_kst = datetime.now(KST)
-          today_str = now_kst.strftime("%Y-%m-%d")
-
-          # 가장 가까운 예정 슬롯(±30분 허용), 없으면 직전 경과 슬롯
-          nearest_slot = min(UPDATE_HOURS, key=lambda h: abs((h * 60) - (now_kst.hour * 60 + now_kst.minute)))
-          if abs((nearest_slot * 60) - (now_kst.hour * 60 + now_kst.minute)) <= 30:
-              slot_hour = nearest_slot
-          else:
-              active_hours = [h for h in UPDATE_HOURS if h <= now_kst.hour]
-              slot_hour = active_hours[-1] if active_hours else UPDATE_HOURS[-1]
-
-          def parse_price(raw):
-              if raw is None or isinstance(raw, bool):
-                  raise ValueError("avgPrice가 비어 있거나 잘못된 형식입니다.")
-              val = float(raw)
-              if not math.isfinite(val) or val <= 0:
-                  raise ValueError(f"유효하지 않은 avgPrice 값입니다: {val}")
-              return val
-
-          def fetch_remote_avg(url: str):
-              req = Request(url, headers={"Cache-Control": "no-cache"})
-              with urlopen(req, timeout=20) as resp:
-                  data = json.loads(resp.read().decode("utf-8"))
-              if not isinstance(data, dict):
-                  raise ValueError("원격 kerosene-avg.json 형식이 올바르지 않습니다.")
-              return data
-
-          avg_data = None
-          if avg_url:
-              try:
-                  avg_data = fetch_remote_avg(avg_url)
-              except Exception as exc:
-                  print(f"[WARN] 원격 kerosene-avg.json 조회 실패: {exc}")
-
-          if avg_data is None and avg_path.exists():
-              try:
-                  loaded_avg = json.loads(avg_path.read_text(encoding="utf-8"))
-                  if isinstance(loaded_avg, dict):
-                      avg_data = loaded_avg
-              except Exception:
-                  avg_data = None
-
-          if avg_data is None:
-              raise RuntimeError("유효한 kerosene-avg.json 데이터를 확보하지 못했습니다.")
-
-          raw_base_date = str(avg_data.get("baseDate") or "").strip()
-          base_date = raw_base_date if raw_base_date else today_str
-          price = parse_price(avg_data.get("avgPrice"))
-          updated_at = now_kst.strftime("%Y-%m-%d %H:%M:%S")
-          collected_at = now_kst.isoformat(timespec="seconds")
-
-          print(f"[INFO] now_kst={updated_at}, slot_hour={slot_hour}, base_date={base_date}, price={price}")
-
-          existing = {}
-          if trend_path.exists():
-              try:
-                  loaded = json.loads(trend_path.read_text(encoding="utf-8"))
-                  if isinstance(loaded, dict):
-                      existing = loaded
-              except Exception:
-                  existing = {}
-
-          old_series = existing.get("series") if isinstance(existing.get("series"), list) else []
-
-          deduped = {}
-          for item in old_series:
-              if not isinstance(item, dict):
-                  continue
-              if item.get("date") != base_date:
-                  continue
-              h = item.get("slotHour")
-              if isinstance(h, int) and not isinstance(h, bool) and "price" in item:
-                  try:
-                      item_price = parse_price(item.get("price"))
-                  except Exception:
-                      continue
-                  deduped[h] = {
-                      "date": base_date,
-                      "slotHour": h,
-                      "time": str(item.get("time") or f"{h:02d}:00"),
-                      "collectedAt": item.get("collectedAt"),
-                      "price": item_price,
-                  }
-
-          deduped[slot_hour] = {
-              "date": base_date,
-              "slotHour": slot_hour,
-              "time": f"{slot_hour:02d}:00",
-              "collectedAt": collected_at,
-              "price": price,
-          }
-
-          payload = {
-              "baseDate": base_date,
-              "updatedAt": updated_at,
-              "product": str(avg_data.get("product") or "실내등유"),
-              "unit": str(avg_data.get("unit") or "원/L"),
-              "series": [deduped[h] for h in sorted(deduped.keys())],
-          }
-
-          trend_path.write_text(
-              json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
-              encoding="utf-8",
-          )
-          EOF
+          OPINET_API_KEY: ${{ secrets.OPINET_API_KEY }}
+        run: python3 scripts/update_kerosene.py
 
       - name: Commit and push updated JSON files
         run: |
           set -e
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          git add kerosene-trend.json
-          if [ -f kerosene-avg.json ]; then git add kerosene-avg.json; fi
-          if [ -f kerosene-sido.json ]; then git add kerosene-sido.json; fi
-
+          git add kerosene-avg.json kerosene-trend.json
           if git diff --staged --quiet; then
             echo "No changes to commit."
             exit 0
           fi
-
-          git commit -m "chore: update kerosene slots"
-
-          for i in 1 2 3; do
-            if git push origin HEAD; then
-              exit 0
-            fi
-            echo "Push rejected, rebasing (attempt $i)..."
-            git pull --rebase --autostash origin HEAD
-          done
+          git commit -m "chore: refresh Opinet kerosene prices"
           git push origin HEAD
