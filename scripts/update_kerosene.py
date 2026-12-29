@@ -179,7 +179,23 @@ def load_json(path):
         return {}
 
 
-def resolve_slot_hour(now):
+def resolve_slot_hour(now, scheduled_cron=None):
+    # 예약 실행은 실제 시작 시각이 늦어져도 GitHub Actions가 전달한 원래 cron으로 슬롯을 결정한다.
+    scheduled_slots = {
+        "5 16 * * *": 1,   # KST 01:05
+        "5 17 * * *": 2,   # KST 02:05
+        "5 0 * * *": 9,    # KST 09:05
+        "5 3 * * *": 12,   # KST 12:05
+        "5 7 * * *": 16,   # KST 16:05
+        "5 10 * * *": 19,  # KST 19:05
+    }
+    if scheduled_cron:
+        slot_hour = scheduled_slots.get(scheduled_cron.strip())
+        if slot_hour is None:
+            raise RuntimeError(f"알 수 없는 예약 실행 cron입니다: {scheduled_cron}")
+        return slot_hour
+
+    # 수동 실행 등 cron 정보가 없는 경우에만 실제 KST 시각으로 판단한다.
     minute_of_day = now.hour * 60 + now.minute
     nearest = min(UPDATE_HOURS, key=lambda h: abs(h * 60 - minute_of_day))
     if abs(nearest * 60 - minute_of_day) <= 30:
@@ -205,7 +221,7 @@ def main():
         encoding="utf-8",
     )
     price = avg_data["avgPrice"]
-    slot_hour = resolve_slot_hour(now)
+    slot_hour = resolve_slot_hour(now, os.environ.get("OPINET_SCHEDULE_CRON", ""))
     slot_time = f"{slot_hour:02d}:00"
 
     existing = load_json(TREND_PATH)

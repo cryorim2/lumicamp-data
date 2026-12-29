@@ -36,6 +36,7 @@ jobs:
       - name: Fetch latest national kerosene price and accumulate time slots
         env:
           OPINET_API_KEY: ${{ secrets.OPINET_API_KEY }}
+          OPINET_SCHEDULE_CRON: ${{ github.event.schedule || '' }}
         run: python3 scripts/update_kerosene.py
 
       - name: Commit and push updated JSON files
