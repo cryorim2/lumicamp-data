@@ -1,14 +1,14 @@
 {
   "baseDate": "2026-12-29",
-  "updatedAt": "2026-12-29 05:38:17",
+  "updatedAt": "2026-12-29 09:36:18",
   "product": "실내등유",
   "unit": "원/L",
   "items": [
     {
       "areaCode": "00",
       "areaName": "전국",
-      "price": 1536.14,
-      "diff": -0.41,
+      "price": 1536.07,
+      "diff": -0.48,
       "history7d": []
     },
     {
@@ -21,29 +21,29 @@
     {
       "areaCode": "02",
       "areaName": "경기",
-      "price": 1559.35,
-      "diff": -0.21,
+      "price": 1559.28,
+      "diff": -0.28,
       "history7d": []
     },
     {
       "areaCode": "03",
       "areaName": "강원",
-      "price": 1509.92,
-      "diff": -0.71,
+      "price": 1509.87,
+      "diff": -0.76,
       "history7d": []
     },
     {
       "areaCode": "04",
       "areaName": "충북",
-      "price": 1520.87,
-      "diff": -0.79,
+      "price": 1520.64,
+      "diff": -1.02,
       "history7d": []
     },
     {
       "areaCode": "05",
       "areaName": "충남",
-      "price": 1507.68,
-      "diff": -0.44,
+      "price": 1507.6,
+      "diff": -0.52,
       "history7d": []
     },
     {
@@ -56,29 +56,29 @@
     {
       "areaCode": "08",
       "areaName": "경북",
-      "price": 1522.39,
-      "diff": -0.68,
+      "price": 1522.27,
+      "diff": -0.8,
       "history7d": []
     },
     {
       "areaCode": "09",
       "areaName": "경남",
-      "price": 1552.75,
-      "diff": 0.04,
+      "price": 1552.67,
+      "diff": -0.04,
       "history7d": []
     },
     {
       "areaCode": "10",
       "areaName": "부산",
-      "price": 1600.91,
-      "diff": -0.47,
+      "price": 1600.92,
+      "diff": -0.46,
       "history7d": []
     },
     {
       "areaCode": "11",
       "areaName": "제주",
-      "price": 1506.03,
-      "diff": -0.46,
+      "price": 1505.9,
+      "diff": -0.59,
       "history7d": []
     },
     {
@@ -119,8 +119,8 @@
     {
       "areaCode": "20",
       "areaName": "전남광주",
-      "price": 1525.05,
-      "diff": -0.6,
+      "price": 1525.17,
+      "diff": -0.48,
       "history7d": []
     }
   ]
