@@ -1,6 +1,7 @@
 import json
 import math
 import os
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlencode
@@ -31,7 +32,7 @@ def normalize_date(value):
     raise ValueError(f"오피넷 기준일 형식이 올바르지 않습니다: {raw}")
 
 
-def fetch_latest_kerosene(api_key):
+def _fetch_latest_kerosene_once(api_key):
     query = urlencode({"code": api_key, "out": "json"})
     url = f"{API_ENDPOINT}?{query}"
     request = Request(
@@ -59,9 +60,27 @@ def fetch_latest_kerosene(api_key):
     if not isinstance(rows, list):
         raise RuntimeError("오피넷 OIL 데이터 형식이 올바르지 않습니다.")
 
-    row = next((item for item in rows if isinstance(item, dict) and str(item.get("PRODCD")) == "C004"), None)
+    row = next(
+        (
+            item for item in rows
+            if isinstance(item, dict)
+            and (
+                str(item.get("PRODCD") or "").strip() == "C004"
+                or "실내등유" in str(item.get("PRODNM") or "").strip()
+            )
+        ),
+        None,
+    )
     if row is None:
-        raise RuntimeError("오피넷 응답에서 실내등유(C004)를 찾지 못했습니다.")
+        available = [
+            f"{str(item.get('PRODCD') or '').strip()}:{str(item.get('PRODNM') or '').strip()}"
+            for item in rows if isinstance(item, dict)
+        ]
+        summary = ", ".join(available[:12]) if available else "상품 목록 없음"
+        raise RuntimeError(
+            "OPINET_KEROSENE_NOT_READY: 오피넷 응답에 실내등유(C004)가 아직 없습니다. "
+            f"수신 상품: {summary}"
+        )
 
     price = parse_price(row.get("PRICE"))
     diff_raw = row.get("DIFF")
@@ -85,6 +104,29 @@ def fetch_latest_kerosene(api_key):
         "diffRate": diff_rate,
         "status": "상승" if diff is not None and diff > 0 else ("하락" if diff is not None and diff < 0 else "보합"),
     }
+
+
+
+def fetch_latest_kerosene(api_key):
+    # 오피넷 가격 갱신 직후에는 응답에 실내등유 항목이 늦게 반영될 수 있어 재시도한다.
+    max_attempts = 5
+    retry_seconds = 90
+    for attempt in range(1, max_attempts + 1):
+        try:
+            return _fetch_latest_kerosene_once(api_key)
+        except RuntimeError as error:
+            if "OPINET_KEROSENE_NOT_READY" not in str(error):
+                raise
+            if attempt == max_attempts:
+                raise RuntimeError(
+                    f"오피넷 실내등유 가격이 {max_attempts}회 조회 후에도 준비되지 않았습니다. "
+                    f"마지막 응답: {error}"
+                ) from error
+            print(
+                f"[kerosene] 실내등유 데이터 미게시 상태 "
+                f"({attempt}/{max_attempts}), {retry_seconds}초 후 재조회: {error}"
+            )
+            time.sleep(retry_seconds)
 
 
 def fetch_sido_prices(api_key, base_date, existing_data, national_diff=None):
@@ -185,7 +227,7 @@ def resolve_slot_hour(now, scheduled_cron=None):
         "5 16 * * *": 1,   # KST 01:05
         "5 17 * * *": 2,   # KST 02:05
         "5 0 * * *": 9,    # KST 09:05
-        "5 3 * * *": 12,   # KST 12:05
+        "15 3 * * *": 12,  # KST 12:15 (오피넷 가격 반영 지연 여유)
         "5 7 * * *": 16,   # KST 16:05
         "5 10 * * *": 19,  # KST 19:05
     }
