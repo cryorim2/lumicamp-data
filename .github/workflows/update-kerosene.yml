@@ -1,10 +1,8 @@
 name: Update Kerosene Data
 
 on:
-  push:
-    paths:
-      - "scripts/update_kerosene.py"
-      - ".github/workflows/update-kerosene.yml"
+  # 정기 수집과 수동 실행만 허용한다.
+  # 코드 push로 인한 비정기 수집 및 잘못된 시간대 기록을 방지한다.
   schedule:
     - cron: "15 16 * * *"  # KST 01:15
     - cron: "15 17 * * *"  # KST 02:15
