@@ -289,14 +289,42 @@ def main():
         }
 
     previous = deduped.get(slot_hour)
+    was_backfilled = bool(previous and previous.get("isBackfilled", False))
     changed = previous is None or previous["price"] != price
     deduped[slot_hour] = {
         "date": base_date,
         "slotHour": slot_hour,
         "time": slot_time,
-        "collectedAt": now.isoformat(timespec="seconds") if changed else previous.get("collectedAt"),
+        "collectedAt": now.isoformat(timespec="seconds") if changed or was_backfilled else previous.get("collectedAt"),
         "price": price,
+        "isBackfilled": False,
     }
+
+    # 같은 KST 날짜의 이미 지난 시간대 중 기록이 비어 있는 슬롯을 보충한다.
+    # 오피넷은 과거 시간대별 가격을 제공하지 않으므로 현재 조회 가격을 넣되,
+    # isBackfilled=true로 표시해 실제 해당 시각에 수집한 값과 구분한다.
+    backfilled_hours = []
+    if base_date == now.strftime("%Y-%m-%d"):
+        for missing_hour in UPDATE_HOURS:
+            if missing_hour > now.hour or missing_hour in deduped:
+                continue
+            deduped[missing_hour] = {
+                "date": base_date,
+                "slotHour": missing_hour,
+                "time": f"{missing_hour:02d}:00",
+                "collectedAt": now.isoformat(timespec="seconds"),
+                "price": price,
+                "isBackfilled": True,
+                "backfillReason": "해당 시간대 수집 누락으로 후속 실행 시 조회한 가격을 보충 기록",
+            }
+            backfilled_hours.append(missing_hour)
+
+    if backfilled_hours:
+        print(
+            "[kerosene] backfilled missing slots="
+            + ",".join(f"{hour:02d}:00" for hour in backfilled_hours)
+            + f" using current price={price}"
+        )
 
     payload = {
         "baseDate": base_date,
