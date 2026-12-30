@@ -1,6 +1,6 @@
 {
   "baseDate": "2026-12-31",
-  "updatedAt": "2026-12-31 01:04:29",
+  "updatedAt": "2026-12-31 02:39:39",
   "product": "실내등유",
   "unit": "원/L",
   "items": [
@@ -49,8 +49,8 @@
     {
       "areaCode": "06",
       "areaName": "전북",
-      "price": 1510.42,
-      "diff": -1.38,
+      "price": 1510.34,
+      "diff": -1.46,
       "history7d": []
     },
     {
