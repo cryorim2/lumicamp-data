@@ -1,126 +1,126 @@
 {
-  "baseDate": "2026-12-30",
-  "updatedAt": "2026-12-30 14:38:30",
+  "baseDate": "2026-12-31",
+  "updatedAt": "2026-12-31 00:57:13",
   "product": "실내등유",
   "unit": "원/L",
   "items": [
     {
       "areaCode": "00",
       "areaName": "전국",
-      "price": 1535.36,
-      "diff": -0.53,
+      "price": 1535.09,
+      "diff": -0.12,
       "history7d": []
     },
     {
       "areaCode": "01",
       "areaName": "서울",
-      "price": 1686.1,
-      "diff": -0.22,
+      "price": 1686.32,
+      "diff": 0.22,
       "history7d": []
     },
     {
       "areaCode": "02",
       "areaName": "경기",
-      "price": 1558.67,
-      "diff": -0.15,
+      "price": 1558.19,
+      "diff": -0.22,
       "history7d": []
     },
     {
       "areaCode": "03",
       "areaName": "강원",
-      "price": 1508.4,
-      "diff": -1.01,
+      "price": 1507.89,
+      "diff": -0.09,
       "history7d": []
     },
     {
       "areaCode": "04",
       "areaName": "충북",
-      "price": 1520.29,
-      "diff": -0.34,
+      "price": 1520.68,
+      "diff": -0.04,
       "history7d": []
     },
     {
       "areaCode": "05",
       "areaName": "충남",
-      "price": 1507.46,
-      "diff": -0.02,
+      "price": 1507.55,
+      "diff": -0.08,
       "history7d": []
     },
     {
       "areaCode": "06",
       "areaName": "전북",
-      "price": 1511.87,
-      "diff": -0.09,
+      "price": 1510.42,
+      "diff": -1.38,
       "history7d": []
     },
     {
       "areaCode": "08",
       "areaName": "경북",
-      "price": 1521.93,
-      "diff": -1.28,
+      "price": 1521.11,
+      "diff": -0.36,
       "history7d": []
     },
     {
       "areaCode": "09",
       "areaName": "경남",
-      "price": 1550.71,
-      "diff": -0.69,
+      "price": 1550.65,
+      "diff": 0.49,
       "history7d": []
     },
     {
       "areaCode": "10",
       "areaName": "부산",
-      "price": 1600.91,
-      "diff": 1.18,
+      "price": 1600.92,
+      "diff": 0.47,
       "history7d": []
     },
     {
       "areaCode": "11",
       "areaName": "제주",
-      "price": 1505.9,
-      "diff": -0.27,
+      "price": 1505.56,
+      "diff": -0.54,
       "history7d": []
     },
     {
       "areaCode": "14",
       "areaName": "대구",
-      "price": 1559.67,
-      "diff": -3.52,
+      "price": 1562.13,
+      "diff": 1.4,
       "history7d": []
     },
     {
       "areaCode": "15",
       "areaName": "인천",
-      "price": 1566.62,
-      "diff": -1.2,
+      "price": 1566.84,
+      "diff": 0.07,
       "history7d": []
     },
     {
       "areaCode": "17",
       "areaName": "대전",
-      "price": 1563.66,
-      "diff": 0.0,
+      "price": 1564.0,
+      "diff": -0.52,
       "history7d": []
     },
     {
       "areaCode": "18",
       "areaName": "울산",
-      "price": 1582.49,
-      "diff": -1.63,
+      "price": 1583.03,
+      "diff": 0.0,
       "history7d": []
     },
     {
       "areaCode": "19",
       "areaName": "세종",
-      "price": 1509.22,
-      "diff": 0.28,
+      "price": 1507.66,
+      "diff": -1.56,
       "history7d": []
     },
     {
       "areaCode": "20",
       "areaName": "전남광주",
-      "price": 1524.37,
-      "diff": -0.28,
+      "price": 1524.1,
+      "diff": -0.01,
       "history7d": []
     }
   ]
