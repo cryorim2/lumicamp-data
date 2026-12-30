@@ -6,12 +6,12 @@ on:
       - "scripts/update_kerosene.py"
       - ".github/workflows/update-kerosene.yml"
   schedule:
-    - cron: "5 16 * * *"   # KST 01:05
-    - cron: "5 17 * * *"   # KST 02:05
-    - cron: "5 0 * * *"    # KST 09:05
-    - cron: "15 3 * * *"   # KST 12:15 (오피넷 가격 반영 대기)
-    - cron: "5 7 * * *"    # KST 16:05
-    - cron: "5 10 * * *"   # KST 19:05
+    - cron: "15 16 * * *"  # KST 01:15
+    - cron: "15 17 * * *"  # KST 02:15
+    - cron: "15 0 * * *"   # KST 09:15
+    - cron: "15 3 * * *"   # KST 12:15
+    - cron: "15 7 * * *"   # KST 16:15
+    - cron: "15 10 * * *"  # KST 19:15
   workflow_dispatch:
 
 permissions:

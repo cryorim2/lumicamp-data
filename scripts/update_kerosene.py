@@ -224,12 +224,12 @@ def load_json(path):
 def resolve_slot_hour(now, scheduled_cron=None):
     # 예약 실행은 실제 시작 시각이 늦어져도 GitHub Actions가 전달한 원래 cron으로 슬롯을 결정한다.
     scheduled_slots = {
-        "5 16 * * *": 1,   # KST 01:05
-        "5 17 * * *": 2,   # KST 02:05
-        "5 0 * * *": 9,    # KST 09:05
-        "15 3 * * *": 12,  # KST 12:15 (오피넷 가격 반영 지연 여유)
-        "5 7 * * *": 16,   # KST 16:05
-        "5 10 * * *": 19,  # KST 19:05
+        "15 16 * * *": 1,  # KST 01:15
+        "15 17 * * *": 2,  # KST 02:15
+        "15 0 * * *": 9,   # KST 09:15
+        "15 3 * * *": 12,  # KST 12:15
+        "15 7 * * *": 16,  # KST 16:15
+        "15 10 * * *": 19, # KST 19:15
     }
     if scheduled_cron:
         slot_hour = scheduled_slots.get(scheduled_cron.strip())
