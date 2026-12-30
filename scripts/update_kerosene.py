@@ -286,6 +286,8 @@ def main():
             "time": str(item.get("time") or f"{hour:02d}:00"),
             "collectedAt": item.get("collectedAt"),
             "price": old_price,
+            "isBackfilled": bool(item.get("isBackfilled", False)),
+            **({"backfillReason": item.get("backfillReason")} if item.get("backfillReason") else {}),
         }
 
     previous = deduped.get(slot_hour)
