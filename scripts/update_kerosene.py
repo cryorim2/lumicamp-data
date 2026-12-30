@@ -118,10 +118,11 @@ def fetch_latest_kerosene(api_key):
             if "OPINET_KEROSENE_NOT_READY" not in str(error):
                 raise
             if attempt == max_attempts:
-                raise RuntimeError(
-                    f"오피넷 실내등유 가격이 {max_attempts}회 조회 후에도 준비되지 않았습니다. "
-                    f"마지막 응답: {error}"
-                ) from error
+                print(
+                    f"[kerosene] 실내등유(C004)가 {max_attempts}회 조회 후에도 "
+                    f"게시되지 않아 이번 실행은 데이터 변경 없이 건너뜁니다. 마지막 응답: {error}"
+                )
+                return None
             print(
                 f"[kerosene] 실내등유 데이터 미게시 상태 "
                 f"({attempt}/{max_attempts}), {retry_seconds}초 후 재조회: {error}"
@@ -253,6 +254,13 @@ def main():
 
     now = datetime.now(KST)
     avg_data = fetch_latest_kerosene(api_key)
+
+    # 오피넷에서 실내등유(C004)를 아직 제공하지 않으면 기존 JSON을 보존하고
+    # 이번 실행만 정상 종료한다. 미확인 가격으로 시간대 데이터를 만들지 않는다.
+    if avg_data is None:
+        print("[kerosene] 기존 가격 및 그래프 데이터는 변경하지 않았습니다.")
+        return
+
     AVG_PATH.write_text(json.dumps(avg_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     base_date = avg_data["baseDate"]
