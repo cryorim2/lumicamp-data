@@ -271,8 +271,18 @@ def main():
         encoding="utf-8",
     )
     price = avg_data["avgPrice"]
-    slot_hour = resolve_slot_hour(now, os.environ.get("OPINET_SCHEDULE_CRON", ""))
+    scheduled_cron = os.environ.get("OPINET_SCHEDULE_CRON", "").strip()
+    slot_hour = resolve_slot_hour(now, scheduled_cron)
     slot_time = f"{slot_hour:02d}:00"
+
+    # GitHub Actions의 예약 실행은 지연될 수 있다. 전날 저녁 예약이
+    # 자정을 넘겨 다음 날 실행되면 오늘 저녁 슬롯으로 기록하지 않는다.
+    stale_previous_day_schedule = bool(scheduled_cron and slot_hour > now.hour)
+    if stale_previous_day_schedule:
+        print(
+            f"[kerosene] stale schedule ignored for trend: "
+            f"scheduled slot={slot_time}, actual KST={now.isoformat(timespec='seconds')}"
+        )
 
     existing = load_json(TREND_PATH)
     old_series = existing.get("series") if isinstance(existing.get("series"), list) else []
@@ -284,6 +294,26 @@ def main():
         hour = item.get("slotHour")
         if not isinstance(hour, int) or isinstance(hour, bool) or hour not in UPDATE_HOURS:
             continue
+
+        # 이전 버전이 자정을 넘긴 19시 예약을 당일 19시로 잘못 기록한
+        # 흔적을 제거한다. 수집 시각이 슬롯보다 앞선 미래 슬롯은 유효하지 않다.
+        collected_at_raw = item.get("collectedAt")
+        try:
+            collected_at = datetime.fromisoformat(str(collected_at_raw))
+        except (TypeError, ValueError):
+            collected_at = None
+        if (
+            collected_at is not None
+            and hour > now.hour
+            and collected_at.date() == now.date()
+            and collected_at.hour < hour
+        ):
+            print(
+                f"[kerosene] removed invalid future slot={hour:02d}:00 "
+                f"recorded at {collected_at.isoformat(timespec='seconds')}"
+            )
+            continue
+
         try:
             old_price = parse_price(item.get("price"), "series.price")
         except Exception:
@@ -298,25 +328,32 @@ def main():
             **({"backfillReason": item.get("backfillReason")} if item.get("backfillReason") else {}),
         }
 
-    previous = deduped.get(slot_hour)
-    was_backfilled = bool(previous and previous.get("isBackfilled", False))
-    changed = previous is None or previous["price"] != price
-    deduped[slot_hour] = {
-        "date": base_date,
-        "slotHour": slot_hour,
-        "time": slot_time,
-        "collectedAt": now.isoformat(timespec="seconds") if changed or was_backfilled else previous.get("collectedAt"),
-        "price": price,
-        "isBackfilled": False,
-    }
+    # 자정을 넘겨 도착한 전날 예약은 오늘 그래프에 기록하지 않는다.
+    if not stale_previous_day_schedule:
+        previous = deduped.get(slot_hour)
+        was_backfilled = bool(previous and previous.get("isBackfilled", False))
+        changed = previous is None or previous["price"] != price
+        deduped[slot_hour] = {
+            "date": base_date,
+            "slotHour": slot_hour,
+            "time": slot_time,
+            "collectedAt": now.isoformat(timespec="seconds") if changed or was_backfilled else previous.get("collectedAt"),
+            "price": price,
+            "isBackfilled": False,
+        }
 
-    # 같은 KST 날짜의 이미 지난 시간대 중 기록이 비어 있는 슬롯을 보충한다.
-    # 오피넷은 과거 시간대별 가격을 제공하지 않으므로 현재 조회 가격을 넣되,
-    # isBackfilled=true로 표시해 실제 해당 시각에 수집한 값과 구분한다.
+    # 예약 슬롯까지 누락된 과거 시간대를 보충한다.
+    # 실제 실행 시각(now.hour)이 아니라 예약 슬롯(slot_hour)을 기준으로
+    # 하므로 실행이 늦어져도 아직 오지 않은 시간대를 미리 채우지 않는다.
+    # 오피넷은 과거 시간대별 가격을 제공하지 않으므로 현재 조회 가격을
+    # 사용하고 isBackfilled=true로 실제 수집값과 구분한다.
     backfilled_hours = []
-    if base_date == now.strftime("%Y-%m-%d"):
+    if (
+        not stale_previous_day_schedule
+        and base_date == now.strftime("%Y-%m-%d")
+    ):
         for missing_hour in UPDATE_HOURS:
-            if missing_hour > now.hour or missing_hour in deduped:
+            if missing_hour > slot_hour or missing_hour in deduped:
                 continue
             deduped[missing_hour] = {
                 "date": base_date,
