@@ -304,7 +304,6 @@ def main():
             collected_at = None
         if (
             collected_at is not None
-            and hour > now.hour
             and collected_at.date() == now.date()
             and collected_at.hour < hour
         ):
