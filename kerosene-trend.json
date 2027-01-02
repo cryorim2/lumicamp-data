@@ -1,6 +1,6 @@
 {
   "baseDate": "2027-01-02",
-  "updatedAt": "2027-01-02 07:44:31",
+  "updatedAt": "2027-01-02 14:58:52",
   "product": "실내등유",
   "unit": "원/L",
   "series": [
@@ -18,6 +18,14 @@
       "time": "02:00",
       "collectedAt": "2027-01-02T07:44:31+09:00",
       "price": 1533.93,
+      "isBackfilled": false
+    },
+    {
+      "date": "2027-01-02",
+      "slotHour": 9,
+      "time": "09:00",
+      "collectedAt": "2027-01-02T14:58:52+09:00",
+      "price": 1533.75,
       "isBackfilled": false
     }
   ]
